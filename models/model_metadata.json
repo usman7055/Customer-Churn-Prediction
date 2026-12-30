@@ -1,5 +1,5 @@
 {
-  "created_at": "2026-12-30T12:23:34+05:00",
+  "created_at": "2026-12-30T13:02:31+05:00",
   "dataset": {
     "name": "Telco Customer Churn - Reduced (10 columns)",
     "working_file": "data\\Telco_Customer_Churn_Reduced_10_Columns.xlsx",
@@ -1129,10 +1129,10 @@
     },
     "Random Forest": {
       "metrics": {
-        "Accuracy": 0.7509,
-        "Precision": 0.5363,
-        "Recall": 0.4545,
-        "F1-Score": 0.492,
+        "Accuracy": 0.7516,
+        "Precision": 0.5377,
+        "Recall": 0.4572,
+        "F1-Score": 0.4942,
         "ROC-AUC": 0.7957
       },
       "confusion_matrix": [
@@ -1141,34 +1141,34 @@
           147
         ],
         [
-          204,
-          170
+          203,
+          171
         ]
       ],
       "classification_report": {
         "Stayed": {
-          "precision": 0.8132,
+          "precision": 0.8139,
           "recall": 0.858,
-          "f1-score": 0.835,
+          "f1-score": 0.8354,
           "support": 1035.0
         },
         "Churned": {
-          "precision": 0.5363,
-          "recall": 0.4545,
-          "f1-score": 0.492,
+          "precision": 0.5377,
+          "recall": 0.4572,
+          "f1-score": 0.4942,
           "support": 374.0
         },
-        "accuracy": 0.7509,
+        "accuracy": 0.7516,
         "macro avg": {
-          "precision": 0.6747,
-          "recall": 0.6563,
-          "f1-score": 0.6635,
+          "precision": 0.6758,
+          "recall": 0.6576,
+          "f1-score": 0.6648,
           "support": 1409.0
         },
         "weighted avg": {
-          "precision": 0.7397,
-          "recall": 0.7509,
-          "f1-score": 0.744,
+          "precision": 0.7406,
+          "recall": 0.7516,
+          "f1-score": 0.7448,
           "support": 1409.0
         }
       },

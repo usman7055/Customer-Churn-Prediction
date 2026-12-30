@@ -10,11 +10,13 @@ import pandas as pd
 import pytest
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import accuracy_score
 from sklearn.tree import DecisionTreeClassifier
 
 from src.config import (
     BEST_MODEL_PATH,
     COMPARISON_PATH,
+    DECISION_THRESHOLD,
     METADATA_PATH,
     METRIC_COLUMNS,
     MODEL_SLUGS,
@@ -149,8 +151,24 @@ def test_fit_and_evaluate_models_and_feature_importance(clean_df):
         assert sum(importance.values()) == pytest.approx(1.0, abs=1e-6)
         assert all(0.0 <= weight <= 1.0 for weight in importance.values())
 
-        # Pipeline includes its own fitted preprocessor
+        # Metrics, confusion matrix and train accuracy follow the documented
+        # rule: churn when probability >= 0.50 (even at an exact 0.50 tie).
         pipeline = result["pipeline"]
+        test_proba = pipeline.predict_proba(X_test)[:, 1]
+        test_pred = (test_proba >= DECISION_THRESHOLD).astype(int)
+        expected_eval = evaluate_predictions(y_test, test_pred, test_proba)
+        assert result["confusion_matrix"] == expected_eval["confusion_matrix"]
+        for metric_name in METRIC_COLUMNS:
+            assert metrics[metric_name] == pytest.approx(
+                expected_eval["metrics"][metric_name], abs=1e-12
+            )
+        train_proba = pipeline.predict_proba(X_train)[:, 1]
+        train_pred = (train_proba >= DECISION_THRESHOLD).astype(int)
+        assert result["train_accuracy"] == pytest.approx(
+            accuracy_score(y_train, train_pred), abs=1e-12
+        )
+
+        # Pipeline includes its own fitted preprocessor
         assert "preprocessor" in pipeline.named_steps
         assert "model" in pipeline.named_steps
         assert get_feature_importance(pipeline) == importance

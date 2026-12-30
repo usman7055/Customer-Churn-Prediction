@@ -231,7 +231,13 @@ def build_model_pipeline(estimator) -> Pipeline:
 # Input schema / reference profile used by the dashboard
 # ---------------------------------------------------------------------------
 def build_input_schema(X_train: pd.DataFrame) -> dict:
-    """Describe valid input values using statistics from the training split."""
+    """Describe valid input values using statistics from the supplied features.
+
+    The training routine passes the full cleaned feature matrix so that every
+    real customer passes UI validation, including values that only occur in the
+    test split.  This is a UI input schema only and never reaches the model as
+    a feature, so it does not leak test information into training.
+    """
     numeric: dict[str, dict] = {}
     for column in NUMERIC_FEATURES:
         series = pd.to_numeric(X_train[column], errors="coerce").dropna()

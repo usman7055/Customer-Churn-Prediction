@@ -1163,7 +1163,7 @@ def _round_money(value: float, step: float = 0.05) -> float:
 def profile_values(kind: str, metadata: dict) -> dict:
     """Return widget values for a 'typical', 'loyal' or 'at_risk' customer profile.
 
-    All values are guaranteed to lie inside the training-data ranges from the
+    All values are guaranteed to lie inside the dataset ranges stored in the
     saved input schema, so the example buttons can never produce invalid input.
     """
     schema = metadata["input_schema"]

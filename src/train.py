@@ -41,6 +41,7 @@ from sklearn.tree import DecisionTreeClassifier
 
 from src.config import (
     DATA_PATH,
+    DECISION_THRESHOLD,
     FIGURES_DIR,
     METRIC_COLUMNS,
     MODEL_SLUGS,
@@ -180,12 +181,17 @@ def fit_and_evaluate_models(
         pipeline = build_model_pipeline(clone(estimator))
         pipeline.fit(X_train, y_train)  # preprocessor is fitted on training data only
 
-        y_pred = pipeline.predict(X_test)
+        # Apply the documented rule (churn when probability >= threshold)
+        # instead of estimator.predict(), whose argmax tie-break at exactly
+        # 0.50 would disagree with the dashboard for even-sized ensembles.
         y_proba = pipeline.predict_proba(X_test)[:, 1]
+        y_pred = (y_proba >= DECISION_THRESHOLD).astype(int)
         evaluation = evaluate_predictions(y_test, y_pred, y_proba)
 
         evaluation["pipeline"] = pipeline
-        evaluation["train_accuracy"] = float(accuracy_score(y_train, pipeline.predict(X_train)))
+        train_proba = pipeline.predict_proba(X_train)[:, 1]
+        train_pred = (train_proba >= DECISION_THRESHOLD).astype(int)
+        evaluation["train_accuracy"] = float(accuracy_score(y_train, train_pred))
         evaluation["feature_importance"] = get_feature_importance(pipeline)
         results[name] = evaluation
 

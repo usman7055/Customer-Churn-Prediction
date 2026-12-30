@@ -131,7 +131,11 @@ def test_validate_accepts_numeric_strings(metadata):
         ("Monthly Charges", "abc", "Monthly Charges must be a number"),
         ("Total Charges", -1, "Total Charges must be between"),
         ("Total Charges", float("nan"), "Total Charges is required"),
+        ("Total Charges", pd.NA, "Total Charges is required"),
+        ("Monthly Charges", np.float32("nan"), "Monthly Charges is required"),
+        ("Monthly Charges", pd.NaT, "Monthly Charges is required"),
         ("Gender", "Unknown", "Gender must be one of"),
+        ("Gender", pd.NA, "Gender is required"),
         ("Contract", "", "Contract is required"),
         ("Payment Method", None, "Payment Method is required"),
     ],
@@ -209,6 +213,22 @@ def test_predict_churn_returns_consistent_output(model, metadata):
 
     # Prediction is deterministic for the same input
     assert predict_churn(model, customer) == result
+
+
+def test_predict_churn_uses_inclusive_threshold_at_exact_tie(metadata):
+    class TieModel:
+        classes_ = np.array([0, 1])
+
+        def predict_proba(self, frame):
+            return np.tile([0.5, 0.5], (len(frame), 1))
+
+    result = predict_churn(TieModel(), valid_customer(metadata))
+
+    assert result["churn_probability"] == 0.5
+    assert result["prediction"] == 1
+    assert result["result"] == "Churn"
+    assert result["will_churn"] is True
+    assert result["risk_level"] == "Moderate"
 
 
 def test_financially_loyal_profile_scores_lower_than_at_risk_profile(model, metadata):

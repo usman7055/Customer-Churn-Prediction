@@ -10,6 +10,7 @@ import math
 from pathlib import Path
 
 import joblib
+import numpy as np
 import pandas as pd
 
 from src.config import (
@@ -53,13 +54,28 @@ def load_artifacts(models_dir: Path | str = MODELS_DIR):
 # Input validation
 # ---------------------------------------------------------------------------
 def _is_missing(value) -> bool:
+    """Return True for None, empty/whitespace text and NA-like scalars.
+
+    Handles None, ``float('nan')``, ``np.float32('nan')``, ``pd.NA``, ``pd.NaT``
+    and empty strings.  Container values (lists, dicts, arrays) are not treated
+    as missing; validation reports them as the wrong type instead.
+    """
     if value is None:
         return True
-    if isinstance(value, str) and value.strip() == "":
-        return True
-    if isinstance(value, float) and math.isnan(value):
-        return True
-    return False
+    if isinstance(value, str):
+        return value.strip() == ""
+    if isinstance(value, (bool, int, float, complex, np.number)):
+        try:
+            return bool(pd.isna(value))
+        except (TypeError, ValueError):
+            return False
+    if isinstance(value, (list, tuple, dict, set, np.ndarray, pd.Series, pd.Index)):
+        return False
+    try:
+        result = pd.isna(value)
+    except (TypeError, ValueError):
+        return False
+    return bool(result) if isinstance(result, (bool, np.bool_)) else False
 
 
 def validate_customer_input(customer: dict, schema: dict) -> list[str]:

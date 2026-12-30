@@ -196,7 +196,7 @@ The fitted `ColumnTransformer` is also saved separately as `models/preprocessing
 - Metrics on the held-out test set: **Accuracy, Precision, Recall, F1-Score, ROC-AUC**, plus a confusion matrix and classification report.
 - **Selection rule (implemented in `src/train.py`):** choose the model with the **highest test F1-Score**; ties are broken by **Recall**, then **ROC-AUC**, then **Accuracy**.
   F1 leads because churned customers are the minority class and missing a future churner (false negative) is costly, while recall breaks close F1 ties.
-- **Decision threshold:** a customer is predicted to churn when the model's churn probability is **≥ 0.50**.
+- **Decision threshold:** a customer is predicted to churn when the model's churn probability is **≥ 0.50**. The same rule is applied when computing every test metric (including an exact 0.50 tie), so the evaluation matches the dashboard.
 - **Risk bands shown in the dashboard:** Low `< 0.30`, Moderate `0.30–0.60`, High `≥ 0.60`.
 - The saved `best_model.joblib` is the pipeline fitted on the 80% training split — the reported test metrics stay honest and no refit on the test set is performed.
 
@@ -210,11 +210,11 @@ Test set: **1,409 unseen customers** (374 churned, 1,035 stayed).
 |---|---|---|---|---|---|---|
 | Logistic Regression | 0.7764 | 0.5980 | **0.4813** | 0.5333 | **0.8280** | 0.7925 |
 | **Decision Tree (selected)** | **0.7850** | **0.6272** | 0.4679 | **0.5360** | 0.8202 | 0.7989 |
-| Random Forest | 0.7509 | 0.5363 | 0.4545 | 0.4920 | 0.7957 | 0.9945 |
+| Random Forest | 0.7516 | 0.5377 | 0.4572 | 0.4942 | 0.7957 | 0.9945 |
 
 - **Best model: Decision Tree** — highest test F1 (**0.5360**, just ahead of Logistic Regression's 0.5333) and highest accuracy and precision.
 - **Logistic Regression** has the best ROC-AUC (0.8280) and the best recall (0.4813), and is a very close second on F1.
-- **Random Forest** overfits: training accuracy 0.9945 versus test accuracy 0.7509, and it has the weakest test scores of the three.
+- **Random Forest** overfits: training accuracy 0.9945 versus test accuracy 0.7516, and it has the weakest test scores of the three.
 
 These scores are modest because the model uses only six features (no internet/phone services, contract add-ons, etc.) and the classes are imbalanced. That is the honest result on this dataset with these configurations.
 
@@ -252,7 +252,7 @@ Normalised impurity-based importance (all features sum to 100%):
 
 (Other one-hot categories fill the remaining ~1.5%. Logistic Regression relies most on `Contract = Two year` (18.2%), `Tenure Months` (17.1%) and `Monthly Charges` (10.2%).)
 
-Results are also stored in `models/model_comparison.csv` and `models/model_metadata.json` (with full precision, confusion matrices, classification reports, ROC curves and per-model feature importance).
+Results are also stored in `models/model_comparison.csv` and `models/model_metadata.json` (metrics rounded to 4 decimals, confusion matrices, classification reports, ROC curves and per-model feature importance).
 
 ---
 
@@ -262,7 +262,7 @@ The **Predict Churn** page scores one customer at a time with the selected model
 
 1. The customer's churn probability is predicted (`predict_proba` column of class 1).
 2. The verdict is **Churn** when probability ≥ 0.50, otherwise **Stay**; the risk band is Low / Moderate / High.
-3. For each of the 6 features, the value is temporarily replaced by a **typical customer's value** (training median for numbers, training mode for categories — Tenure 29 months, Monthly Charges $70.50, Total Charges $1,394.93, Gender Male, Contract Month-to-month, Payment Method Electronic check), and the probability is recomputed. The **impact** is `(actual probability − probability without that factor) × 100` in percentage points (pp).
+3. For each of the 6 features, the value is temporarily replaced by a **typical customer's value** (training median for numbers, training mode for categories — Tenure 29 months, Monthly Charges $70.50, Total Charges $1,394.925, Gender Male, Contract Month-to-month, Payment Method Electronic check), and the probability is recomputed. The **impact** is `(actual probability − probability without that factor) × 100` in percentage points (pp). (The form's 0.05 input step rounds $1,394.925 to $1,394.90; for the selected Decision Tree the reset profile still gets zero impact on every feature.)
 4. Features are sorted by absolute impact and shown as text plus a horizontal bar chart.
 
 Important caveats (also shown in the app):
@@ -384,13 +384,13 @@ python -m pytest -q
 
 ## Tests
 
-**47 tests, all passing** (`pytest -q` → `47 passed`). They run in about 6 seconds.
+**52 tests, all passing** (`pytest -q` → `52 passed`). They run in about 6 seconds.
 
 | File | What is covered |
 |---|---|
 | `tests/test_preprocessing.py` | Loading + schema validation, missing-file error, working dataset equals the original `Sheet1`, cleaning on the real data (0 blanks left, 11 new customers set to 0.00, churn rate), cleaning on a synthetic sample with duplicates / bad values / invalid target (no fake data for the real dataset), quality report numbers, feature/target split with leakage columns removed, pipeline fit/transform (scaling statistics, finite output, unseen categories ignored), model-pipeline keeps preprocessor unfitted until `fit`, input schema + reference profile. |
-| `tests/test_train.py` | Three required model types, stratified 80/20 split (5,634 / 1,409), evaluation on perfect and known-error predictions (metrics, confusion matrix, classification report, ROC curve), best-model selection by F1 → Recall → ROC-AUC → Accuracy, fitting on the real data with valid importances, training run saving every artefact and metadata consistency, and a consistency check of the production artefacts. |
-| `tests/test_predict.py` | Loading artefacts, missing-artefacts error, input validation (valid values, numeric strings, out-of-range, non-numeric, non-integer tenure, booleans, NaN, empty/unknown categories, missing fields, invalid schema), customer frame building, risk-band boundaries, prediction consistency and determinism, loyal profile scoring lower than at-risk profile, explanation structure / sorting / direction, zero impacts for the typical customer, missing reference error, value formatting. |
+| `tests/test_train.py` | Three required model types, stratified 80/20 split (5,634 / 1,409), evaluation on perfect and known-error predictions (metrics, confusion matrix, classification report, ROC curve), best-model selection by F1 → Recall → ROC-AUC → Accuracy, fitting on the real data with valid importances and metrics that match the documented probability ≥ 0.50 rule, training run saving every artefact and metadata consistency, and a consistency check of the production artefacts. |
+| `tests/test_predict.py` | Loading artefacts, missing-artefacts error, input validation (valid values, numeric strings, out-of-range, non-numeric, non-integer tenure, booleans, NaN/`pd.NA`/`pd.NaT`/NumPy NaN, empty/unknown categories, missing fields, invalid schema), customer frame building, risk-band boundaries, prediction consistency and determinism, inclusive churn decision at an exact 0.50 tie, loyal profile scoring lower than at-risk profile, explanation structure / sorting / direction, zero impacts for the typical customer, missing reference error, value formatting. |
 
 Test approach: the tests use the **real dataset** (subset checks and data-quality assertions). Fast training and prediction tests train the complete pipeline on a **stratified 700-row subset of the real data** inside a temporary directory with figures disabled, so no invented data is used and the project folder is not modified.
 
